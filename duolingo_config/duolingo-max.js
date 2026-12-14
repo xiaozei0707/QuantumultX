@@ -1,6 +1,6 @@
 
 (function () {
-    var USE_MAX = true; // false = Super (PREMIUM) 触发 Super 开屏变身动画；true = Max (GOLD)
+    var USE_MAX = false; // false = Super (PREMIUM) 触发 Super 开屏变身动画；true = Max (GOLD)
     var now = Math.floor(Date.now() / 1000);
     // 账单/到期日期固定为 3039-04-27（Asia/Shanghai，当天 23:59:59）
     var BILL_DATE = 33744441599;

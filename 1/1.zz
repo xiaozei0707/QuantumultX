@@ -1,0 +1,8 @@
+# Pingo AI Pro 解锁（Quantumult X）
+# 用法：把 pingo-pro.js 放入 Quantumult X/Scripts，再把本文件作为配置片段导入。
+# 两条规则共用同一个 JS：第一条在请求阶段去掉 If-None-Match/If-Modified-Since，强制服务端返回 200；第二条改写响应体。
+[rewrite_local]
+^https?://i\.pingo\.ai/user/entitlement/?(?:\?.*)?$ url script-request-header https://raw.githubusercontent.com/xiaozei0707/QuantumultX/refs/heads/main/1/pingo-pro.js
+^https?://i\.pingo\.ai/user/entitlement/?(?:\?.*)?$ url script-response-body https://raw.githubusercontent.com/xiaozei0707/QuantumultX/refs/heads/main/1/pingo-pro.js
+[mitm]
+hostname = i.pingo.ai

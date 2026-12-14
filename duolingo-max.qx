@@ -1,5 +1,4 @@
-# Duolingo Max 会员解锁（Quantumult X）
-# 用法：把 duolingo-max.js 放入 Quantumult X/Scripts，再把本文件作为配置片段导入。
+
 [rewrite_local]
 ^https?:\/\/(ios-api-[a-z0-9-]+|api[a-z0-9-]*)\.duolingo\.c(?:n|om)\/2023-05-23\/(?:batch|users\/[^\/?#]+)\/?(?:\?[^#]*)?$ url script-response-body https://raw.githubusercontent.com/xiaozei0707/QuantumultX/refs/heads/main/duolingo_config/duolingo-max.js
 

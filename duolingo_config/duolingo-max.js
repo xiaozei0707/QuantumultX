@@ -1,34 +1,63 @@
-
 (function () {
-    var USE_MAX = false; // false = Super (PREMIUM) 触发 Super 开屏变身动画；true = Max (GOLD)
+    var USE_MAX = true; // true = Max (GOLD)；false = Super (PREMIUM)
     var now = Math.floor(Date.now() / 1000);
     // 账单/到期日期固定为 3039-04-27（Asia/Shanghai，当天 23:59:59）
     var BILL_DATE = 33744441599;
+    var VENDOR_ID = "303904270000000";
+    var MAX_PRODUCT = "com.duolingo.DuolingoMobile.subscription.Gold.TwelveMonth.24Q2Max.168";
+    var SUPER_PRODUCT = "com.duolingo.DuolingoMobile.subscription.Premium.TwelveMonth.26Q3FP230D.Trial30.120";
 
     function makeSubscriptionItem(user) {
-        var item = {
-            id: USE_MAX ? "gold_subscription" : "premium_subscription",
+        var isMax = USE_MAX;
+        return {
+            id: isMax ? "gold_subscription" : "premium_subscription",
+            itemName: isMax ? "gold_subscription" : "premium_subscription",
+            purchaseId: isMax ? "gold_subscription_local" : "premium_subscription_local",
             purchaseDate: now - 172800,
             purchasePrice: 0,
             quantity: 1,
             purchasedByUserId: user && user.id !== undefined ? user.id : undefined,
             subscriptionInfo: {
+                currency: "USD",
                 expectedExpiration: BILL_DATE,
-                productId: USE_MAX
-                    ? "com.duolingo.DuolingoMobile.subscription.Gold.TwelveMonth.24Q2Max.168"
-                    : "com.duolingo.DuolingoMobile.subscription.Premium.TwelveMonth.26Q3FP230D.Trial30.120",
+                isFreeTrialPeriod: true,
+                isIntroOfferPeriod: false,
+                isInBillingRetryPeriod: false,
+                periodLength: 12,
+                price: 0,
+                productId: isMax ? MAX_PRODUCT : SUPER_PRODUCT,
                 renewer: "APPLE",
                 renewing: true,
                 renewingType: "APPLE",
                 renewingIsFamilyPlan: false,
-                isFreeTrialPeriod: false,
-                isInBillingRetryPeriod: false,
-                isIntroOfferPeriod: false,
                 tier: "twelve_month",
-                type: USE_MAX ? "gold" : "premium"
+                type: isMax ? "gold" : "premium",
+                vendorPurchaseId: VENDOR_ID,
+                promotionalOfferId: ""
+            },
+            familyPlanInfo: {
+                ownerId: user && user.id !== undefined ? user.id : 0,
+                secondaryMembers: [],
+                inviteToken: "local-" + VENDOR_ID,
+                pendingInvites: [],
+                pendingInviteSuggestions: []
             }
         };
-        return item;
+    }
+
+    function makeSubscriptionConfig() {
+        return {
+            vendorPurchaseId: VENDOR_ID,
+            isInBillingRetryPeriod: false,
+            isInGracePeriod: false,
+            pauseStart: BILL_DATE,
+            pauseEnd: null,
+            productId: USE_MAX ? MAX_PRODUCT : SUPER_PRODUCT,
+            receiptSource: 1,
+            expirationTimestamp: BILL_DATE * 1000,
+            isFreeTrialPeriod: true,
+            itemType: USE_MAX ? "gold_subscription" : "premium_subscription"
+        };
     }
 
     function isUserObject(o) {
@@ -36,6 +65,44 @@
             (o.subscriberLevel !== undefined ||
              o.shopItems !== undefined ||
              (o.id !== undefined && o.trackingProperties !== undefined));
+    }
+
+    function updateSubscriptionItem(item, user) {
+        item.subscriptionInfo = item.subscriptionInfo || {};
+        item.itemName = item.itemName || (USE_MAX ? "gold_subscription" : "premium_subscription");
+        item.purchaseId = item.purchaseId || (USE_MAX ? "gold_subscription_local" : "premium_subscription_local");
+        item.purchasePrice = 0;
+        item.purchasedByUserId = item.purchasedByUserId !== undefined
+            ? item.purchasedByUserId
+            : (user && user.id !== undefined ? user.id : undefined);
+
+        var info = item.subscriptionInfo;
+        info.currency = "USD";
+        info.expectedExpiration = BILL_DATE;
+        info.isFreeTrialPeriod = true;
+        info.isIntroOfferPeriod = false;
+        info.isInBillingRetryPeriod = false;
+        info.periodLength = 12;
+        info.price = 0;
+        info.productId = USE_MAX ? MAX_PRODUCT : SUPER_PRODUCT;
+        info.renewer = "APPLE";
+        info.renewing = true;
+        info.renewingType = "APPLE";
+        info.renewingIsFamilyPlan = false;
+        info.tier = "twelve_month";
+        info.type = USE_MAX ? "gold" : "premium";
+        info.vendorPurchaseId = VENDOR_ID;
+        info.promotionalOfferId = "";
+
+        if (!item.familyPlanInfo || typeof item.familyPlanInfo !== "object") {
+            item.familyPlanInfo = {
+                ownerId: user && user.id !== undefined ? user.id : 0,
+                secondaryMembers: [],
+                inviteToken: "local-" + VENDOR_ID,
+                pendingInvites: [],
+                pendingInviteSuggestions: []
+            };
+        }
     }
 
     function applyMembership(user) {
@@ -59,14 +126,34 @@
         if (!item) {
             item = makeSubscriptionItem(user);
             user.shopItems.push(item);
+        }
+        updateSubscriptionItem(item, user);
+
+        if (!Array.isArray(user.subscriptionConfigs)) user.subscriptionConfigs = [];
+        var config = null;
+        var wantedItemType = USE_MAX ? "gold_subscription" : "premium_subscription";
+        var wantedProduct = USE_MAX ? MAX_PRODUCT : SUPER_PRODUCT;
+        for (var c = 0; c < user.subscriptionConfigs.length; c++) {
+            var cfg = user.subscriptionConfigs[c];
+            if (cfg && (cfg.itemType === wantedItemType || cfg.productId === wantedProduct)) {
+                config = cfg;
+                break;
+            }
+        }
+        if (!config) {
+            config = makeSubscriptionConfig();
+            user.subscriptionConfigs.push(config);
         } else {
-            item.subscriptionInfo = item.subscriptionInfo || {};
-            item.subscriptionInfo.expectedExpiration = BILL_DATE;
-            item.subscriptionInfo.renewer = "APPLE";
-            item.subscriptionInfo.renewing = true;
-            item.subscriptionInfo.type = wantedType;
-            item.subscriptionInfo.tier = "twelve_month";
-            item.purchasePrice = 0;
+            config.vendorPurchaseId = VENDOR_ID;
+            config.isInBillingRetryPeriod = false;
+            config.isInGracePeriod = false;
+            config.pauseStart = BILL_DATE;
+            config.pauseEnd = null;
+            config.productId = wantedProduct;
+            config.receiptSource = 1;
+            config.expirationTimestamp = BILL_DATE * 1000;
+            config.isFreeTrialPeriod = true;
+            config.itemType = wantedItemType;
         }
 
         if (user.health && typeof user.health === "object") {
@@ -88,6 +175,18 @@
         for (var f = 0; f < flags.length; f++) {
             user.trackingProperties[flags[f]] = true;
         }
+        if (USE_MAX) {
+            user.trackingProperties.monetizable_status = "free_trial_owner_max";
+        }
+
+        if (USE_MAX) {
+            if (!user.timerBoostConfig || typeof user.timerBoostConfig !== "object") {
+                user.timerBoostConfig = {};
+            }
+            user.timerBoostConfig.timerBoosts = 8;
+            user.timerBoostConfig.hasPurchasedTimerBoost = true;
+        }
+
         return true;
     }
 

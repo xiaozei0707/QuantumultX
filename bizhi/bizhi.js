@@ -10,12 +10,13 @@
  *   On My iPhone - Quantumult X - Scripts
  *   or iCloud Drive - Quantumult X - Scripts
  */
-
 var SVIP_TYPE = "year";
 var VIP_TYPE = "year";
 var END_SECONDS = 2147483647;   // 2038-01-19 03:14:07 UTC (signed Int32 max)
 var END_FORMAT = "2038-01-19";
-
+var requestUrl = ($request && $request.url) ? $request.url : "";
+var isAccountEndpoint = requestUrl.indexOf("/collections/wpf_account/documents") !== -1;
+var accountPatched = false;
 function setNumberField(obj, key, value) {
     var cur = obj[key];
     if (cur && typeof cur === "object") {
@@ -38,7 +39,6 @@ function setNumberField(obj, key, value) {
     }
     obj[key] = { "$numberInt": String(value) };
 }
-
 function setFlagField(obj, key) {
     var cur = obj[key];
     if (typeof cur === "boolean") {
@@ -47,7 +47,6 @@ function setFlagField(obj, key) {
     }
     setNumberField(obj, key, 1);
 }
-
 function clearFlagField(obj, key) {
     var cur = obj[key];
     if (typeof cur === "boolean") {
@@ -56,40 +55,21 @@ function clearFlagField(obj, key) {
     }
     setNumberField(obj, key, 0);
 }
-
 function patchAccount(doc) {
-    if (!doc || typeof doc !== "object") {
+    if (!doc || typeof doc !== "object" || Array.isArray(doc)) {
         return;
     }
-
-    if (Object.prototype.hasOwnProperty.call(doc, "isSVIP")) {
-        setFlagField(doc, "isSVIP");
-    }
-    if (Object.prototype.hasOwnProperty.call(doc, "svipType")) {
-        doc.svipType = SVIP_TYPE;
-    }
-    if (Object.prototype.hasOwnProperty.call(doc, "svipEndTime")) {
-        setNumberField(doc, "svipEndTime", END_SECONDS);
-    }
-    if (Object.prototype.hasOwnProperty.call(doc, "svipEndTimeFormat")) {
-        doc.svipEndTimeFormat = END_FORMAT;
-    }
-
+    accountPatched = true;
+    setFlagField(doc, "isSVIP");
+    doc.svipType = SVIP_TYPE;
+    setNumberField(doc, "svipEndTime", END_SECONDS);
+    doc.svipEndTimeFormat = END_FORMAT;
     // SVIP is a superset of VIP; keep the VIP tier active as well.
-    if (Object.prototype.hasOwnProperty.call(doc, "isVIP")) {
-        setFlagField(doc, "isVIP");
-    }
-    if (Object.prototype.hasOwnProperty.call(doc, "vipType")) {
-        doc.vipType = VIP_TYPE;
-    }
-    if (Object.prototype.hasOwnProperty.call(doc, "vipEndTime")) {
-        setNumberField(doc, "vipEndTime", END_SECONDS);
-    }
-    if (Object.prototype.hasOwnProperty.call(doc, "vipEndTimeFormat")) {
-        doc.vipEndTimeFormat = END_FORMAT;
-    }
+    setFlagField(doc, "isVIP");
+    doc.vipType = VIP_TYPE;
+    setNumberField(doc, "vipEndTime", END_SECONDS);
+    doc.vipEndTimeFormat = END_FORMAT;
 }
-
 function patchNode(node) {
     if (!node || typeof node !== "object") {
         return;
@@ -100,17 +80,16 @@ function patchNode(node) {
         }
         return;
     }
-
-    if (Object.prototype.hasOwnProperty.call(node, "isSVIP") ||
-        Object.prototype.hasOwnProperty.call(node, "svipType") ||
-        Object.prototype.hasOwnProperty.call(node, "svipEndTime")) {
+    if (isAccountEndpoint &&
+        (Object.prototype.hasOwnProperty.call(node, "isSVIP") ||
+         Object.prototype.hasOwnProperty.call(node, "svipType") ||
+         Object.prototype.hasOwnProperty.call(node, "svipEndTime") ||
+         Object.prototype.hasOwnProperty.call(node, "userId"))) {
         patchAccount(node);
     }
-
     if (Object.prototype.hasOwnProperty.call(node, "needSVIP")) {
         clearFlagField(node, "needSVIP");
     }
-
     for (var key in node) {
         if (Object.prototype.hasOwnProperty.call(node, key)) {
             var v = node[key];
@@ -120,7 +99,6 @@ function patchNode(node) {
         }
     }
 }
-
 var body = $response.body;
 if (!body) {
     $done({});
@@ -128,6 +106,13 @@ if (!body) {
     try {
         var data = JSON.parse(body);
         patchNode(data);
+        if (isAccountEndpoint) {
+            if (accountPatched) {
+                console.log("wp2_svip: account patched");
+            } else {
+                console.log("wp2_svip: account shape not recognized, keys=" + Object.keys(data).join(","));
+            }
+        }
         $done({ "body": JSON.stringify(data) });
     } catch (e) {
         console.log("wp2_svip: " + e);

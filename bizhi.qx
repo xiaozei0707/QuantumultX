@@ -1,0 +1,10 @@
+; wp2 SVIP unlock (Quantumult X)
+; Save wp2_svip.js into "On My iPhone - Quantumult X - Scripts"
+; (or iCloud Drive - Quantumult X - Scripts), then append the sections below
+; to the main Quantumult X profile.
+[rewrite_local]
+^https:\/\/cardwords-d2ge9e6goa1946987\.api\.tcloudbasegateway\.com\/v1\/database\/instances\/\(default\)\/databases\/\(default\)\/collections\/wpf_account\/documents url script-response-body https://raw.githubusercontent.com/xiaozei0707/QuantumultX/main/bizhi/bizhi.js
+^https:\/\/cardwords-d2ge9e6goa1946987\.api\.tcloudbasegateway\.com\/v1\/database\/instances\/\(default\)\/databases\/\(default\)\/collections\/wpf_data\/documents url script-response-body https://raw.githubusercontent.com/xiaozei0707/QuantumultX/main/bizhi/bizhi.js
+^https:\/\/cardwords-d2ge9e6goa1946987\.api\.tcloudbasegateway\.com\/v1\/database\/instances\/\(default\)\/databases\/\(default\)\/collections\/wpf_album2\/documents url script-response-body https://raw.githubusercontent.com/xiaozei0707/QuantumultX/main/bizhi/bizhi.js
+[mitm]
+hostname = cardwords-d2ge9e6goa1946987.api.tcloudbasegateway.com

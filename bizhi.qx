@@ -1,3 +1,4 @@
+
 [rewrite_local]
 ^https?:\/\/(?:[^\/]+\.)?api(?:\.intl)?\.tcloudbasegateway\.com\/v1\/database\/instances\/\(default\)\/databases\/\(default\)\/collections\/(wpf_account|wpf_data|wpf_album2)\/documents url script-response-body https://raw.githubusercontent.com/xiaozei0707/QuantumultX/main/bizhi/bizhi.js
 

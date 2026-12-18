@@ -116,9 +116,10 @@ try {
     var data = JSON.parse($response.body);
     walk(data);
     if (accountUrl) {
+        var method = ($request && $request.method) ? $request.method : "";
         console.log(hit
-            ? "wp2_svip: account patched (svip + coin)"
-            : "wp2_svip: account object not found");
+            ? "wp2_svip: " + method + " account patched (svip + coin)"
+            : "wp2_svip: " + method + " account object not found");
     }
     $done({ body: JSON.stringify(data) });
 } catch (e) {

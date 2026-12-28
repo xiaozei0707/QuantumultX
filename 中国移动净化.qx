@@ -1,0 +1,31 @@
+[filter_local]
+host,cfgc.zztfly.com,reject
+host,cfgc.flysleep.cn,reject
+host,ad.mcloud.139.com,reject
+
+[rewrite_local]
+# === 中国移动净化 ===
+^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/(DN\/init\/getNavigation|DN\/bottomNavigationService\/getNavigationInfo|DN\/homePage\/getTopAreaList|DN\/multipleInterfaces\/aggregationData|DN\/myPageNew\/getMyPageNew|DN\/mypage\/getMyPageWaterFall|SHS\/codeTable\/getHomeCodeTableList|SHS\/codeTable\/getPointConfiqUration|DH\/toast\/august\/getToast|DH\/message_query\/index\/getLatestPushMsg|DH\/msg\/ph\/unReadTotal|DN\/searchWord\/getSearchWordInfo)(\?|$) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/cmcc-ad-clean.js?v=1.0.0, requires-body=true, tag=中国移动净化
+
+^https:\/\/res\.app\.coc\.10086\.cn\/zmfs\/blank\.png url reject-img
+^https:\/\/res\.app\.coc\.10086\.cn\/zmfs\/blank\.html url reject-200
+^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/DN\/init\/startInit url reject
+
+# === 每日签到 ===
+^https:\/\/wx\.10086\.cn\/qwhdhub\/api\/mark\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/cmcc_sign.js?v=1.0.0, tag=移动签到请求
+
+^https:\/\/wx\.10086\.cn\/qwhdhub\/qwhdmark\/ url script-response-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/cmcc_sign.js?v=1.0.0, tag=移动签到响应
+
+^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/cmcc_sign.js?v=1.0.0, requires-body=true, tag=移动Token登录请求
+
+^https:\/\/wx\.10086\.cn\/qwhdsso\/appTokenLogin url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/cmcc_sign.js?v=1.0.0, requires-body=true, tag=移动Token登录响应
+
+^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/cmcc_sign.js?v=1.0.0, requires-body=true, tag=移动自动登录请求
+
+^https:\/\/client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/cmcc_sign.js?v=1.0.0, requires-body=true, tag=移动自动登录响应
+
+[task_local]
+5 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/cmcc_sign.js?v=1.0.0, tag=中国移动每日签到, enabled=true
+
+[MITM]
+hostname = %APPEND% client.app.coc.10086.cn, wx.10086.cn, res.app.coc.10086.cn
